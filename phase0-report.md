@@ -8,9 +8,9 @@
 - Python: 3.12.3.
 - Project virtual environment: pySerial 3.5 and python-OBD 0.7.3. The global Python installation does not contain pySerial; use `.venv`.
 - Kernel: Linux `7.2.15-76070215-generic` (Pop!_OS/Ubuntu 24.04 based).
-- The OBDLink SX is currently enumerated on USB as VID:PID `0403:6015`, manufacturer `ScanTool.net LLC`, product `OBDLink SX`, serial `113010952269`. The kernel log reports `ftdi_sio` detected FT-X and attached it as `ttyUSB0`. However, `/dev/ttyUSB0` is not visible in this session and pySerial enumerates no serial ports. `lsusb` reported `unable to initialize libusb: -99`.
+- The OBDLink SX is enumerated as VID:PID `0403:6015`, manufacturer `ScanTool.net LLC`, product `OBDLink SX`, serial `113010952269`. The kernel reports `ftdi_sio` attached it as `ttyUSB0`. In the normal host context, `/dev/ttyUSB0` exists as `root:dialout` and `kdj120_diag.py ports` identifies it correctly. The host user belongs to `dialout`.
+- The restricted Codex command sandbox has a private `/dev` mount that omits `/dev/ttyUSB0`; this does not indicate a missing host device node. Host-level checks must run outside that sandbox.
 - This is USB-only; vehicle connection and OBD-side power are not confirmed. USB enumeration and driver registration do not establish that the OBDLink command processor is powered or responding.
-- The current user's supplementary groups do not include `dialout`.
 - The folder is not a Git repository.
 
 ## Implemented
@@ -26,9 +26,9 @@
 
 - Whether the adapter's diagnostic processor returns a valid identity and prompt after the official reset.
 - Current adapter firmware/configuration and whether they were modified.
-- Why the kernel reports `ttyUSB0` attached while the device node is not visible in this session; attached device permissions and current OBD socket power/ground.
+- Whether the OBDLink command processor responds when the adapter is connected to the vehicle; current OBD socket power/ground.
 - Whether this Toyota supports any particular generic or Toyota-specific diagnostic services.
 
 ## Safest next action
 
-First, make `/dev/ttyUSB0` visible to the normal host session and confirm that `python kdj120_diag.py ports` can enumerate it. Then connect the adapter to the vehicle, record the ignition state, and run one `probe`. Preserve the FTDI EEPROM configuration read-only before any reset. The official reset changes adapter state and needs the user's separate approval; firmware update and EEPROM write remain out of scope.
+From a normal host terminal, connect the adapter to the vehicle, record the ignition state, and run one `probe` with the detected port. The host already lists `/dev/ttyUSB0`; the restricted Codex sandbox cannot access it. Preserve the FTDI EEPROM configuration read-only before any reset. The official reset changes adapter state and needs the user's separate approval; firmware update and EEPROM write remain out of scope.
